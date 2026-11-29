@@ -39,6 +39,7 @@ suite('Config module', () => {
     expect(globalConfig.vulnerabilityAlertSeverity).to.eq('Error');
     expect(globalConfig.rhdaReportFilePath).to.eq('/tmp/redhatDependencyAnalyticsReport.html');
     expect(globalConfig.exhortMvnPath).to.eq('mvn');
+    expect(globalConfig.exhortMvnIncludeScopes).to.eq('compile,provided,system');
     expect(globalConfig.exhortGradlePath).to.eq('gradle');
     expect(globalConfig.exhortNpmPath).to.eq('npm');
     expect(globalConfig.exhortGoPath).to.eq('go');
@@ -131,6 +132,7 @@ suite('Config module', () => {
     expect(process.env['VSCEXT_USE_PIP_DEP_TREE']).to.eq('false');
     expect(process.env['VSCEXT_VULNERABILITY_ALERT_SEVERITY']).to.eq('Error');
     expect(process.env['VSCEXT_TRUSTIFY_DA_MVN_PATH']).to.eq('mvn');
+    expect(process.env['VSCEXT_TRUSTIFY_DA_MVN_INCLUDE_SCOPES']).to.eq('compile,provided,system');
     expect(process.env['VSCEXT_TRUSTIFY_DA_GRADLE_PATH']).to.eq('gradle');
     expect(process.env['VSCEXT_TRUSTIFY_DA_NPM_PATH']).to.eq('npm');
     expect(process.env['VSCEXT_TRUSTIFY_DA_GO_PATH']).to.eq('go');
@@ -180,6 +182,35 @@ suite('Config module', () => {
 
     // Cleanup
     await rhdaConfig.update('recommendations.enabled', undefined, vscode.ConfigurationTarget.Global);
+  });
+
+  [
+    { scopes: ['compile', 'runtime'], expected: 'compile,runtime' },
+    { scopes: ['compile'], expected: 'compile' },
+  ].forEach(({ scopes, expected }) => {
+    /**
+     * Verifies that a configured mvn.includeScopes selection is loaded and exported
+     * as a comma-separated string rather than a JSON array.
+     */
+    test(`should load mvn.includeScopes ${JSON.stringify(scopes)} as '${expected}'`, async () => {
+      // Given a configured Maven scope selection
+      const rhdaConfig = vscode.workspace.getConfiguration('redHatDependencyAnalytics');
+      await rhdaConfig.update('mvn.includeScopes', scopes, vscode.ConfigurationTarget.Global);
+      sandbox.stub(redhatTelemetry, 'getTelemetryId').resolves(mockId);
+
+      try {
+        // When loading the configuration and setting the process environment
+        globalConfig.loadData();
+        await globalConfig.authorizeRHDA(context);
+
+        // Then the selection is held and exported as a comma-separated string
+        expect(globalConfig.exhortMvnIncludeScopes).to.eq(expected);
+        expect(globalConfig.exhortMvnIncludeScopes).to.not.eq(JSON.stringify(scopes));
+        expect(process.env['VSCEXT_TRUSTIFY_DA_MVN_INCLUDE_SCOPES']).to.eq(expected);
+      } finally {
+        await rhdaConfig.update('mvn.includeScopes', undefined, vscode.ConfigurationTarget.Global);
+      }
+    });
   });
 }).beforeEach(() => {
   globalConfig.loadData();

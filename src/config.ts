@@ -30,6 +30,7 @@ class Config {
   exhortMvnPath!: string;
   exhortPreferMvnw!: string;
   exhortMvnArgs!: string;
+  exhortMvnIncludeScopes!: string;
   exhortGradlePath!: string;
   exhortPreferGradlew!: string;
   exhortNpmPath!: string;
@@ -133,6 +134,7 @@ class Config {
     this.exhortMvnPath = rhdaConfig.get('mvn.executable.path') || this.DEFAULT_MVN_EXECUTABLE;
     this.exhortPreferMvnw = preferMavenWrapper.toString();
     this.exhortMvnArgs = JSON.stringify(rhdaConfig.get('mvn.additionalArgs', [])) || '[]';
+    this.exhortMvnIncludeScopes = rhdaConfig.get<string[]>('mvn.includeScopes', ['compile', 'provided', 'system']).join(',');
     this.exhortGradlePath = rhdaConfig.get('gradle.executable.path') || this.DEFAULT_GRADLE_EXECUTABLE;
     this.exhortPreferGradlew = preferGradleWrapper.toString();
     this.exhortNpmPath = rhdaConfig.get('npm.executable.path') || this.DEFAULT_NPM_EXECUTABLE;
@@ -207,6 +209,7 @@ class Config {
     process.env['VSCEXT_TRUSTIFY_DA_MVN_PATH'] = this.exhortMvnPath;
     process.env['VSCEXT_TRUSTIFY_DA_PREFER_MVNW'] = this.exhortPreferMvnw;
     process.env['VSCEXT_TRUSTIFY_DA_MVN_ARGS'] = this.exhortMvnArgs;
+    process.env['VSCEXT_TRUSTIFY_DA_MVN_INCLUDE_SCOPES'] = this.exhortMvnIncludeScopes;
     process.env['VSCEXT_TRUSTIFY_DA_GRADLE_PATH'] = this.exhortGradlePath;
     process.env['VSCEXT_TRUSTIFY_DA_PREFER_GRADLEW'] = this.exhortPreferGradlew;
     process.env['VSCEXT_TRUSTIFY_DA_NPM_PATH'] = this.exhortNpmPath;

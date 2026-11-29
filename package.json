@@ -79,6 +79,7 @@
         "redHatDependencyAnalytics.mvn.preferWrapper",
         "redHatDependencyAnalytics.gradle.preferWrapper",
         "redHatDependencyAnalytics.mvn.additionalArgs",
+        "redHatDependencyAnalytics.mvn.includeScopes",
         "redHatDependencyAnalytics.oidc.endpoint",
         "redHatDependencyAnalytics.oidc.clientId",
         "redHatDependencyAnalytics.oidc.allowInsecure"
@@ -343,6 +344,26 @@
             "type": "string"
           },
           "markdownDescription": "List of arguments to pass to maven invocations."
+        },
+        "redHatDependencyAnalytics.mvn.includeScopes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "compile",
+              "provided",
+              "runtime",
+              "system",
+              "test"
+            ]
+          },
+          "uniqueItems": true,
+          "default": [
+            "compile",
+            "provided",
+            "system"
+          ],
+          "markdownDescription": "Maven dependency scopes to include in the analysis. Excluding `provided` leaves those dependencies unassessed. This setting takes precedence over a conflicting `-Dscope` in `#redHatDependencyAnalytics.mvn.additionalArgs#`."
         },
         "redHatDependencyAnalytics.gradle.executable.path": {
           "type": "string",

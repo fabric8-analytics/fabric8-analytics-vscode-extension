@@ -24,6 +24,7 @@ function buildBaseOptions(): Options {
     'TRUSTIFY_DA_MVN_PATH': globalConfig.exhortMvnPath,
     'TRUSTIFY_DA_PREFER_MVNW': globalConfig.exhortPreferMvnw,
     'TRUSTIFY_DA_MVN_ARGS': globalConfig.exhortMvnArgs,
+    'TRUSTIFY_DA_MVN_INCLUDE_SCOPES': globalConfig.exhortMvnIncludeScopes,
     'TRUSTIFY_DA_GRADLE_PATH': globalConfig.exhortGradlePath,
     'TRUSTIFY_DA_PREFER_GRADLEW': globalConfig.exhortPreferGradlew,
     'TRUSTIFY_DA_NPM_PATH': globalConfig.exhortNpmPath,

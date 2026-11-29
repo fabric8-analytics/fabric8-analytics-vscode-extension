@@ -4,6 +4,7 @@ import * as sinonChai from 'sinon-chai';
 import * as vscode from 'vscode';
 
 import { rewireModule, cleanupRewireFiles } from './utils';
+import { globalConfig } from '../src/config';
 
 const expect = chai.expect;
 chai.use(sinonChai);
@@ -38,6 +39,18 @@ suite('ExhortServices module', async () => {
   teardown(() => {
     sandbox.restore();
     cleanupRewireFiles(compiledFilePath);
+  });
+
+  /** Verifies that buildBaseOptions forwards the Maven include-scopes selection exactly as held by Config. */
+  test('should include TRUSTIFY_DA_MVN_INCLUDE_SCOPES from Config in the base options', () => {
+    // Given a comma-separated Maven scope selection held by Config
+    sandbox.replace(globalConfig, 'exhortMvnIncludeScopes', 'compile,runtime');
+
+    // When building the base options
+    const options = exhortServicesRewire.buildBaseOptions();
+
+    // Then the selection is forwarded unchanged as a comma-separated string
+    expect(options['TRUSTIFY_DA_MVN_INCLUDE_SCOPES']).to.equal('compile,runtime');
   });
 
   test('should generate RHDA report HTML from Exhort Stack Analysis service', async () => {

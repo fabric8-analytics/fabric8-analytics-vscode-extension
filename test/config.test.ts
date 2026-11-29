@@ -9,6 +9,15 @@ import { GlobalState } from '../src/constants';
 import * as commands from '../src/commands';
 import * as redhatTelemetry from '../src/redhatTelemetry';
 import { context } from './vscontext.mock';
+import * as exhortServices from '../src/exhortServices';
+import { executeStackAnalysis } from '../src/stackAnalysis';
+import { executeBatchStackAnalysis } from '../src/batchAnalysis';
+import { DependencyReportPanel } from '../src/dependencyReportPanel';
+import { DepOutputChannel } from '../src/depOutputChannel';
+import { MockTokenProvider } from '../src/tokenProvider';
+import { IDependencyProvider } from '../src/dependencyAnalysis/collector';
+import { executeComponentAnalysis } from '../src/dependencyAnalysis/analysis';
+import { rewireModule, cleanupRewireFiles } from './utils';
 
 const expect = chai.expect;
 chai.use(sinonChai);
@@ -254,6 +263,104 @@ suite('Config module', () => {
 
     // Then it is resource-scoped
     expect(setting.scope).to.eq('resource');
+  });
+
+  suite('Maven include-scopes forwarding', () => {
+    const diagnosticsCompiledPath = 'out/src/dependencyAnalysis/diagnostics';
+    const mockManifestUri = vscode.Uri.file('/mock/path/pom.xml');
+    const mockWorkspaceRoot = '/mock/workspace/root';
+    const mockReportHtml = '<html> mockResponse </html>';
+    const mockMavenProvider: Partial<IDependencyProvider> = {
+      collect: () => [],
+      getEcosystem: () => 'maven',
+    };
+    const mockComponentAnalysisResponse: Partial<Awaited<ReturnType<typeof executeComponentAnalysis>>> = {
+      dependencies: new Map(),
+    };
+    const outputChannel = new DepOutputChannel('test');
+
+    let diagnosticsRewire: any;
+
+    setup(async () => {
+      diagnosticsRewire = await rewireModule(diagnosticsCompiledPath);
+    });
+
+    teardown(async () => {
+      DependencyReportPanel.currentPanel?.dispose();
+      cleanupRewireFiles(diagnosticsCompiledPath);
+      await vscode.workspace.getConfiguration('redHatDependencyAnalytics')
+        .update('mvn.includeScopes', undefined, vscode.ConfigurationTarget.Global);
+    });
+
+    [
+      { scopes: ['compile', 'runtime'], expected: 'compile,runtime' },
+      { scopes: ['compile'], expected: 'compile' },
+    ].forEach(({ scopes, expected }) => {
+      /**
+       * Verifies that a configured mvn.includeScopes selection reaches the detailed-report,
+       * batch and inline-diagnostics option-build sites with the same comma-separated value.
+       */
+      test(`should forward mvn.includeScopes ${JSON.stringify(scopes)} as '${expected}' on every analysis path`, async () => {
+        // Given a configured Maven scope selection and stubbed client calls on every path
+        await vscode.workspace.getConfiguration('redHatDependencyAnalytics')
+          .update('mvn.includeScopes', scopes, vscode.ConfigurationTarget.Global);
+        globalConfig.loadData();
+        DependencyReportPanel.createOrShowWebviewPanel();
+        const stackServiceStub = sandbox.stub(exhortServices, 'stackAnalysisService').resolves(mockReportHtml);
+        const batchServiceStub = sandbox.stub(exhortServices, 'batchStackAnalysisService').resolves(mockReportHtml);
+        const componentAnalysisStub = sandbox.stub().resolves(mockComponentAnalysisResponse);
+        diagnosticsRewire.__Rewire__('analysis_1', { executeComponentAnalysis: componentAnalysisStub });
+
+        // When running the detailed report, batch analysis and inline diagnostics
+        await executeStackAnalysis(new MockTokenProvider(), mockManifestUri.fsPath, outputChannel);
+        await executeBatchStackAnalysis(new MockTokenProvider(), mockWorkspaceRoot, outputChannel);
+        await diagnosticsRewire.performDiagnostics(new MockTokenProvider(), mockManifestUri, '', mockMavenProvider);
+
+        // Then every path receives the same comma-separated selection
+        const stackOptions = stackServiceStub.firstCall.args[1];
+        const batchOptions = batchServiceStub.firstCall.args[1];
+        const diagnosticsOptions = componentAnalysisStub.firstCall.args[3];
+        expect(exhortServices.buildBaseOptions()['TRUSTIFY_DA_MVN_INCLUDE_SCOPES']).to.eq(expected);
+        expect(stackOptions['TRUSTIFY_DA_MVN_INCLUDE_SCOPES']).to.eq(expected);
+        expect(batchOptions['TRUSTIFY_DA_MVN_INCLUDE_SCOPES']).to.eq(expected);
+        expect(diagnosticsOptions['TRUSTIFY_DA_MVN_INCLUDE_SCOPES']).to.eq(expected);
+        expect(diagnosticsOptions['TRUSTIFY_DA_MVN_INCLUDE_SCOPES']).to.eq(stackOptions['TRUSTIFY_DA_MVN_INCLUDE_SCOPES']);
+      });
+    });
+
+    /** Verifies that the client's rejection of an invalid scope selection reaches the user-facing diagnostics notification. */
+    test('should surface the client error for an invalid mvn.includeScopes selection in diagnostics', async () => {
+      // Given the client rejects the forwarded scope selection
+      const clientError = new Error('Maven include scopes rejected: unknown scope \'bogus\'');
+      const notificationsMock = { emit: sandbox.stub() };
+      diagnosticsRewire.__Rewire__('analysis_1', { executeComponentAnalysis: sandbox.stub().rejects(clientError) });
+      diagnosticsRewire.__Rewire__('extension_1', { notifications: notificationsMock, outputChannelDep: { warn: sandbox.stub() } });
+
+      // When running inline diagnostics
+      await diagnosticsRewire.performDiagnostics(new MockTokenProvider(), mockManifestUri, '', mockMavenProvider);
+
+      // Then the client's message is emitted to the error notification path
+      expect(notificationsMock.emit).to.have.been.calledWith('caError', {
+        errorMessage: 'Maven include scopes rejected: unknown scope \'bogus\'',
+        uri: mockManifestUri,
+      });
+    });
+
+    /** Verifies that the client's rejection of an invalid scope selection propagates out of the detailed-report path. */
+    test('should propagate the client error for an invalid mvn.includeScopes selection from the detailed report', async () => {
+      // Given the client rejects the forwarded scope selection
+      const clientError = new Error('Maven include scopes rejected: unknown scope \'bogus\'');
+      sandbox.stub(exhortServices, 'stackAnalysisService').rejects(clientError);
+
+      // When running the detailed report
+      const result = executeStackAnalysis(new MockTokenProvider(), mockManifestUri.fsPath, outputChannel);
+
+      // Then the client's error propagates unchanged to the caller's notification handling
+      await result.then(
+        () => { throw new Error('should have thrown error'); },
+        (error: Error) => { expect(error.message).to.eq('Maven include scopes rejected: unknown scope \'bogus\''); },
+      );
+    });
   });
 }).beforeEach(() => {
   globalConfig.loadData();

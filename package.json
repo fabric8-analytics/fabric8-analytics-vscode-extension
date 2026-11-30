@@ -347,6 +347,7 @@
         },
         "redHatDependencyAnalytics.mvn.includeScopes": {
           "type": "array",
+          "scope": "resource",
           "items": {
             "type": "string",
             "enum": [

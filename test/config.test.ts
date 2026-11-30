@@ -240,6 +240,21 @@ suite('Config module', () => {
       }
     });
   });
+
+  /**
+   * Verifies that mvn.includeScopes is declared resource-scoped, so each folder of a
+   * multi-root workspace can select its own Maven scopes (VS Code defaults to window scope).
+   */
+  test('should declare mvn.includeScopes with resource scope', () => {
+    // Given the extension manifest
+    const packageJSON = vscode.extensions.getExtension('redhat.fabric8-analytics')!.packageJSON;
+
+    // When looking up the mvn.includeScopes contribution
+    const setting = packageJSON.contributes.configuration.properties['redHatDependencyAnalytics.mvn.includeScopes'];
+
+    // Then it is resource-scoped
+    expect(setting.scope).to.eq('resource');
+  });
 }).beforeEach(() => {
   globalConfig.loadData();
 });

@@ -581,7 +581,7 @@ function registerGenerateSbomCommand(context: vscode.ExtensionContext) {
       }
 
       try {
-        const options = buildBaseOptions();
+        const options = buildBaseOptions(fileUri);
         const sbom = await generateSbomService(filePath, options);
 
         const owningFolder = vscode.workspace.getWorkspaceFolder(fileUri)?.uri

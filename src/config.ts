@@ -30,6 +30,7 @@ class Config {
   exhortMvnPath!: string;
   exhortPreferMvnw!: string;
   exhortMvnArgs!: string;
+  exhortMvnIncludeScopes!: string;
   exhortGradlePath!: string;
   exhortPreferGradlew!: string;
   exhortNpmPath!: string;
@@ -77,6 +78,7 @@ class Config {
   private readonly DEFAULT_PODMAN_EXECUTABLE = 'podman';
   private readonly DEFAULT_EXHORT_DEV_URL = 'https://exhort.stage.devshift.net';
   private readonly DEFAULT_EXHORT_PROD_URL = 'https://rhda.rhcloud.com';
+  private readonly DEFAULT_MVN_INCLUDE_SCOPES = ['compile', 'provided', 'system'];
 
   /**
    * Creates an instance of the Config class.
@@ -133,6 +135,7 @@ class Config {
     this.exhortMvnPath = rhdaConfig.get('mvn.executable.path') || this.DEFAULT_MVN_EXECUTABLE;
     this.exhortPreferMvnw = preferMavenWrapper.toString();
     this.exhortMvnArgs = JSON.stringify(rhdaConfig.get('mvn.additionalArgs', [])) || '[]';
+    this.exhortMvnIncludeScopes = this.getMvnIncludeScopes(rhdaConfig).join(',');
     this.exhortGradlePath = rhdaConfig.get('gradle.executable.path') || this.DEFAULT_GRADLE_EXECUTABLE;
     this.exhortPreferGradlew = preferGradleWrapper.toString();
     this.exhortNpmPath = rhdaConfig.get('npm.executable.path') || this.DEFAULT_NPM_EXECUTABLE;
@@ -161,6 +164,34 @@ class Config {
     this.batchConcurrency = rhdaConfig.get('batchConcurrency', 10);
     this.continueOnError = rhdaConfig.get('continueOnError', true);
     this.batchMetadata = rhdaConfig.get('batchMetadata', true);
+  }
+
+  /**
+   * Resolves the Maven include scopes for a resource, so a folder-level value in a
+   * multi-root workspace applies to the manifests in that folder.
+   * @param resource The manifest or folder being analyzed.
+   * @returns The selected Maven scopes as a comma-separated string.
+   */
+  getMvnIncludeScopesFor(resource: vscode.Uri): string {
+    return this.getMvnIncludeScopes(vscode.workspace.getConfiguration('redHatDependencyAnalytics', resource)).join(',');
+  }
+
+  /**
+   * Reads the Maven include scopes, tolerating non-array values hand-written in settings.json:
+   * a plain string is treated as a single scope, any other non-array value falls back to the default.
+   * @param rhdaConfig The RHDA configuration settings.
+   * @returns The selected Maven scopes.
+   * @private
+   */
+  private getMvnIncludeScopes(rhdaConfig: vscode.WorkspaceConfiguration): string[] {
+    const scopes = rhdaConfig.get<unknown>('mvn.includeScopes', this.DEFAULT_MVN_INCLUDE_SCOPES);
+    if (Array.isArray(scopes)) {
+      return scopes;
+    }
+    if (typeof scopes === 'string') {
+      return [scopes];
+    }
+    return this.DEFAULT_MVN_INCLUDE_SCOPES;
   }
 
   private getEffectiveHttpProxyUrl(): string {
@@ -207,6 +238,7 @@ class Config {
     process.env['VSCEXT_TRUSTIFY_DA_MVN_PATH'] = this.exhortMvnPath;
     process.env['VSCEXT_TRUSTIFY_DA_PREFER_MVNW'] = this.exhortPreferMvnw;
     process.env['VSCEXT_TRUSTIFY_DA_MVN_ARGS'] = this.exhortMvnArgs;
+    process.env['VSCEXT_TRUSTIFY_DA_MVN_INCLUDE_SCOPES'] = this.exhortMvnIncludeScopes;
     process.env['VSCEXT_TRUSTIFY_DA_GRADLE_PATH'] = this.exhortGradlePath;
     process.env['VSCEXT_TRUSTIFY_DA_PREFER_GRADLEW'] = this.exhortPreferGradlew;
     process.env['VSCEXT_TRUSTIFY_DA_NPM_PATH'] = this.exhortNpmPath;

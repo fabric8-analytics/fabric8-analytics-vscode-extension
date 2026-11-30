@@ -149,7 +149,7 @@ async function performDiagnostics(tokenProvider: TokenProvider, diagnosticFilePa
       'TRUSTIFY_DA_MVN_PATH': globalConfig.exhortMvnPath,
       'TRUSTIFY_DA_PREFER_MVNW': globalConfig.exhortPreferMvnw,
       'TRUSTIFY_DA_MVN_ARGS': globalConfig.exhortMvnArgs,
-      'TRUSTIFY_DA_MVN_INCLUDE_SCOPES': globalConfig.exhortMvnIncludeScopes,
+      'TRUSTIFY_DA_MVN_INCLUDE_SCOPES': globalConfig.getMvnIncludeScopesFor(diagnosticFilePath),
       'TRUSTIFY_DA_GRADLE_PATH': globalConfig.exhortGradlePath,
       'TRUSTIFY_DA_NPM_PATH': globalConfig.exhortNpmPath,
       'TRUSTIFY_DA_YARN_PATH': globalConfig.exhortYarnPath,

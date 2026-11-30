@@ -265,6 +265,31 @@ suite('Config module', () => {
     expect(setting.scope).to.eq('resource');
   });
 
+  [
+    { value: ['compile', 'test'], expected: 'compile,test' },
+    { value: 'runtime', expected: 'runtime' },
+    { value: null, expected: 'compile,provided,system' },
+  ].forEach(({ value, expected }) => {
+    /**
+     * Verifies that getMvnIncludeScopesFor reads mvn.includeScopes from the configuration
+     * scoped to the given resource, so a folder-level value in a multi-root workspace applies,
+     * and that it tolerates non-array values the same way loadData() does.
+     */
+    test(`should resolve mvn.includeScopes ${JSON.stringify(value)} for a resource as '${expected}'`, () => {
+      // Given a resource whose scoped configuration holds a Maven scope selection
+      const resource = vscode.Uri.file('/mock/folder/pom.xml');
+      const getConfigurationStub = sandbox.stub(vscode.workspace, 'getConfiguration')
+        .returns({ get: () => value } as unknown as vscode.WorkspaceConfiguration);
+
+      // When resolving the scopes for that resource
+      const scopes = globalConfig.getMvnIncludeScopesFor(resource);
+
+      // Then the resource-scoped configuration is read and joined into a comma-separated selection
+      expect(getConfigurationStub).to.have.been.calledOnceWith('redHatDependencyAnalytics', resource);
+      expect(scopes).to.eq(expected);
+    });
+  });
+
   suite('Maven include-scopes forwarding', () => {
     const diagnosticsCompiledPath = 'out/src/dependencyAnalysis/diagnostics';
     const mockManifestUri = vscode.Uri.file('/mock/path/pom.xml');
@@ -326,6 +351,30 @@ suite('Config module', () => {
         expect(diagnosticsOptions['TRUSTIFY_DA_MVN_INCLUDE_SCOPES']).to.eq(expected);
         expect(diagnosticsOptions['TRUSTIFY_DA_MVN_INCLUDE_SCOPES']).to.eq(stackOptions['TRUSTIFY_DA_MVN_INCLUDE_SCOPES']);
       });
+    });
+
+    /**
+     * Verifies that each analysis path resolves mvn.includeScopes for the resource it analyzes,
+     * so folder-level values in a multi-root workspace are honored per manifest.
+     */
+    test('should resolve mvn.includeScopes for the analyzed resource on every analysis path', async () => {
+      // Given a scope selection that differs per resource and stubbed client calls on every path
+      sandbox.stub(globalConfig, 'getMvnIncludeScopesFor').callsFake((resource: vscode.Uri) => `scopes:${resource.fsPath}`);
+      DependencyReportPanel.createOrShowWebviewPanel();
+      const stackServiceStub = sandbox.stub(exhortServices, 'stackAnalysisService').resolves(mockReportHtml);
+      const batchServiceStub = sandbox.stub(exhortServices, 'batchStackAnalysisService').resolves(mockReportHtml);
+      const componentAnalysisStub = sandbox.stub().resolves(mockComponentAnalysisResponse);
+      diagnosticsRewire.__Rewire__('analysis_1', { executeComponentAnalysis: componentAnalysisStub });
+
+      // When running the detailed report, batch analysis and inline diagnostics
+      await executeStackAnalysis(new MockTokenProvider(), mockManifestUri.fsPath, outputChannel);
+      await executeBatchStackAnalysis(new MockTokenProvider(), mockWorkspaceRoot, outputChannel);
+      await diagnosticsRewire.performDiagnostics(new MockTokenProvider(), mockManifestUri, '', mockMavenProvider);
+
+      // Then the manifest paths use the manifest's selection and batch uses the workspace root's
+      expect(stackServiceStub.firstCall.args[1]['TRUSTIFY_DA_MVN_INCLUDE_SCOPES']).to.eq(`scopes:${mockManifestUri.fsPath}`);
+      expect(componentAnalysisStub.firstCall.args[3]['TRUSTIFY_DA_MVN_INCLUDE_SCOPES']).to.eq(`scopes:${mockManifestUri.fsPath}`);
+      expect(batchServiceStub.firstCall.args[1]['TRUSTIFY_DA_MVN_INCLUDE_SCOPES']).to.eq(`scopes:${vscode.Uri.file(mockWorkspaceRoot).fsPath}`);
     });
 
     /** Verifies that the client's rejection of an invalid scope selection reaches the user-facing diagnostics notification. */

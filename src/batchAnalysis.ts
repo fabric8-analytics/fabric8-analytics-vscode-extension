@@ -24,7 +24,7 @@ export async function executeBatchStackAnalysis(tokenProvider: TokenProvider, wo
     p.report({ message: StatusMessages.WIN_ANALYZING_DEPENDENCIES });
 
     const options: Options = {
-      ...buildBaseOptions(),
+      ...buildBaseOptions(vscode.Uri.file(workspaceRoot)),
       'TRUSTIFY_DA_TOKEN': await tokenProvider.getToken() ?? '',
       'batchConcurrency': globalConfig.batchConcurrency,
       'continueOnError': globalConfig.continueOnError,

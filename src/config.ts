@@ -167,6 +167,16 @@ class Config {
   }
 
   /**
+   * Resolves the Maven include scopes for a resource, so a folder-level value in a
+   * multi-root workspace applies to the manifests in that folder.
+   * @param resource The manifest or folder being analyzed.
+   * @returns The selected Maven scopes as a comma-separated string.
+   */
+  getMvnIncludeScopesFor(resource: vscode.Uri): string {
+    return this.getMvnIncludeScopes(vscode.workspace.getConfiguration('redHatDependencyAnalytics', resource)).join(',');
+  }
+
+  /**
    * Reads the Maven include scopes, tolerating non-array values hand-written in settings.json:
    * a plain string is treated as a single scope, any other non-array value falls back to the default.
    * @param rhdaConfig The RHDA configuration settings.

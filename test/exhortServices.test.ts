@@ -53,6 +53,21 @@ suite('ExhortServices module', async () => {
     expect(options['TRUSTIFY_DA_MVN_INCLUDE_SCOPES']).to.equal('compile,runtime');
   });
 
+  /** Verifies that buildBaseOptions resolves the Maven include-scopes selection for the given resource. */
+  test('should resolve TRUSTIFY_DA_MVN_INCLUDE_SCOPES for the given resource in the base options', () => {
+    // Given a resource whose scoped configuration differs from the window-level selection
+    const resource = vscode.Uri.file('/mock/folder/pom.xml');
+    sandbox.replace(globalConfig, 'exhortMvnIncludeScopes', 'compile,runtime');
+    const scopesForStub = sandbox.stub(globalConfig, 'getMvnIncludeScopesFor').returns('compile,test');
+
+    // When building the base options for that resource
+    const options = exhortServicesRewire.buildBaseOptions(resource);
+
+    // Then the resource's selection is forwarded
+    expect(scopesForStub).to.have.been.calledOnceWith(resource);
+    expect(options['TRUSTIFY_DA_MVN_INCLUDE_SCOPES']).to.equal('compile,test');
+  });
+
   test('should generate RHDA report HTML from Exhort Stack Analysis service', async () => {
     await exhortServicesRewire.stackAnalysisService('mock/path/to/manifest', {})
       .then((result: string) => {

@@ -78,6 +78,7 @@ class Config {
   private readonly DEFAULT_PODMAN_EXECUTABLE = 'podman';
   private readonly DEFAULT_EXHORT_DEV_URL = 'https://exhort.stage.devshift.net';
   private readonly DEFAULT_EXHORT_PROD_URL = 'https://rhda.rhcloud.com';
+  private readonly DEFAULT_MVN_INCLUDE_SCOPES = ['compile', 'provided', 'system'];
 
   /**
    * Creates an instance of the Config class.
@@ -134,7 +135,7 @@ class Config {
     this.exhortMvnPath = rhdaConfig.get('mvn.executable.path') || this.DEFAULT_MVN_EXECUTABLE;
     this.exhortPreferMvnw = preferMavenWrapper.toString();
     this.exhortMvnArgs = JSON.stringify(rhdaConfig.get('mvn.additionalArgs', [])) || '[]';
-    this.exhortMvnIncludeScopes = rhdaConfig.get<string[]>('mvn.includeScopes', ['compile', 'provided', 'system']).join(',');
+    this.exhortMvnIncludeScopes = this.getMvnIncludeScopes(rhdaConfig).join(',');
     this.exhortGradlePath = rhdaConfig.get('gradle.executable.path') || this.DEFAULT_GRADLE_EXECUTABLE;
     this.exhortPreferGradlew = preferGradleWrapper.toString();
     this.exhortNpmPath = rhdaConfig.get('npm.executable.path') || this.DEFAULT_NPM_EXECUTABLE;
@@ -163,6 +164,24 @@ class Config {
     this.batchConcurrency = rhdaConfig.get('batchConcurrency', 10);
     this.continueOnError = rhdaConfig.get('continueOnError', true);
     this.batchMetadata = rhdaConfig.get('batchMetadata', true);
+  }
+
+  /**
+   * Reads the Maven include scopes, tolerating non-array values hand-written in settings.json:
+   * a plain string is treated as a single scope, any other non-array value falls back to the default.
+   * @param rhdaConfig The RHDA configuration settings.
+   * @returns The selected Maven scopes.
+   * @private
+   */
+  private getMvnIncludeScopes(rhdaConfig: vscode.WorkspaceConfiguration): string[] {
+    const scopes = rhdaConfig.get<unknown>('mvn.includeScopes', this.DEFAULT_MVN_INCLUDE_SCOPES);
+    if (Array.isArray(scopes)) {
+      return scopes;
+    }
+    if (typeof scopes === 'string') {
+      return [scopes];
+    }
+    return this.DEFAULT_MVN_INCLUDE_SCOPES;
   }
 
   private getEffectiveHttpProxyUrl(): string {

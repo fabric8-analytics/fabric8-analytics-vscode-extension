@@ -212,6 +212,34 @@ suite('Config module', () => {
       }
     });
   });
+
+  [
+    { value: 'compile', expected: 'compile' },
+    { value: null, expected: 'compile,provided,system' },
+    { value: 42, expected: 'compile,provided,system' },
+    { value: { compile: true }, expected: 'compile,provided,system' },
+  ].forEach(({ value, expected }) => {
+    /**
+     * Verifies that a non-array mvn.includeScopes value hand-written in settings.json
+     * does not throw: a plain string is treated as a single scope, anything else falls
+     * back to the default selection.
+     */
+    test(`should load non-array mvn.includeScopes ${JSON.stringify(value)} as '${expected}'`, async () => {
+      // Given a malformed Maven scope selection
+      const rhdaConfig = vscode.workspace.getConfiguration('redHatDependencyAnalytics');
+      await rhdaConfig.update('mvn.includeScopes', value, vscode.ConfigurationTarget.Global);
+
+      try {
+        // When loading the configuration
+        globalConfig.loadData();
+
+        // Then it resolves to the expected comma-separated selection
+        expect(globalConfig.exhortMvnIncludeScopes).to.eq(expected);
+      } finally {
+        await rhdaConfig.update('mvn.includeScopes', undefined, vscode.ConfigurationTarget.Global);
+      }
+    });
+  });
 }).beforeEach(() => {
   globalConfig.loadData();
 });

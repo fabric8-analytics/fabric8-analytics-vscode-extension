@@ -39,6 +39,7 @@ suite('Config module', () => {
     expect(globalConfig.vulnerabilityAlertSeverity).to.eq('Error');
     expect(globalConfig.rhdaReportFilePath).to.eq('/tmp/redhatDependencyAnalyticsReport.html');
     expect(globalConfig.exhortMvnPath).to.eq('mvn');
+    expect(globalConfig.exhortMvnIncludeScopes).to.eq('compile,provided,system');
     expect(globalConfig.exhortGradlePath).to.eq('gradle');
     expect(globalConfig.exhortNpmPath).to.eq('npm');
     expect(globalConfig.exhortGoPath).to.eq('go');
@@ -131,6 +132,7 @@ suite('Config module', () => {
     expect(process.env['VSCEXT_USE_PIP_DEP_TREE']).to.eq('false');
     expect(process.env['VSCEXT_VULNERABILITY_ALERT_SEVERITY']).to.eq('Error');
     expect(process.env['VSCEXT_TRUSTIFY_DA_MVN_PATH']).to.eq('mvn');
+    expect(process.env['VSCEXT_TRUSTIFY_DA_MVN_INCLUDE_SCOPES']).to.eq('compile,provided,system');
     expect(process.env['VSCEXT_TRUSTIFY_DA_GRADLE_PATH']).to.eq('gradle');
     expect(process.env['VSCEXT_TRUSTIFY_DA_NPM_PATH']).to.eq('npm');
     expect(process.env['VSCEXT_TRUSTIFY_DA_GO_PATH']).to.eq('go');
@@ -180,6 +182,78 @@ suite('Config module', () => {
 
     // Cleanup
     await rhdaConfig.update('recommendations.enabled', undefined, vscode.ConfigurationTarget.Global);
+  });
+
+  [
+    { scopes: ['compile', 'runtime'], expected: 'compile,runtime' },
+    { scopes: ['compile'], expected: 'compile' },
+  ].forEach(({ scopes, expected }) => {
+    /**
+     * Verifies that a configured mvn.includeScopes selection is loaded and exported
+     * as a comma-separated string rather than a JSON array.
+     */
+    test(`should load mvn.includeScopes ${JSON.stringify(scopes)} as '${expected}'`, async () => {
+      // Given a configured Maven scope selection
+      const rhdaConfig = vscode.workspace.getConfiguration('redHatDependencyAnalytics');
+      await rhdaConfig.update('mvn.includeScopes', scopes, vscode.ConfigurationTarget.Global);
+      sandbox.stub(redhatTelemetry, 'getTelemetryId').resolves(mockId);
+
+      try {
+        // When loading the configuration and setting the process environment
+        globalConfig.loadData();
+        await globalConfig.authorizeRHDA(context);
+
+        // Then the selection is held and exported as a comma-separated string
+        expect(globalConfig.exhortMvnIncludeScopes).to.eq(expected);
+        expect(globalConfig.exhortMvnIncludeScopes).to.not.eq(JSON.stringify(scopes));
+        expect(process.env['VSCEXT_TRUSTIFY_DA_MVN_INCLUDE_SCOPES']).to.eq(expected);
+      } finally {
+        await rhdaConfig.update('mvn.includeScopes', undefined, vscode.ConfigurationTarget.Global);
+      }
+    });
+  });
+
+  [
+    { value: 'compile', expected: 'compile' },
+    { value: null, expected: 'compile,provided,system' },
+    { value: 42, expected: 'compile,provided,system' },
+    { value: { compile: true }, expected: 'compile,provided,system' },
+  ].forEach(({ value, expected }) => {
+    /**
+     * Verifies that a non-array mvn.includeScopes value hand-written in settings.json
+     * does not throw: a plain string is treated as a single scope, anything else falls
+     * back to the default selection.
+     */
+    test(`should load non-array mvn.includeScopes ${JSON.stringify(value)} as '${expected}'`, async () => {
+      // Given a malformed Maven scope selection
+      const rhdaConfig = vscode.workspace.getConfiguration('redHatDependencyAnalytics');
+      await rhdaConfig.update('mvn.includeScopes', value, vscode.ConfigurationTarget.Global);
+
+      try {
+        // When loading the configuration
+        globalConfig.loadData();
+
+        // Then it resolves to the expected comma-separated selection
+        expect(globalConfig.exhortMvnIncludeScopes).to.eq(expected);
+      } finally {
+        await rhdaConfig.update('mvn.includeScopes', undefined, vscode.ConfigurationTarget.Global);
+      }
+    });
+  });
+
+  /**
+   * Verifies that mvn.includeScopes is declared resource-scoped, so each folder of a
+   * multi-root workspace can select its own Maven scopes (VS Code defaults to window scope).
+   */
+  test('should declare mvn.includeScopes with resource scope', () => {
+    // Given the extension manifest
+    const packageJSON = vscode.extensions.getExtension('redhat.fabric8-analytics')!.packageJSON;
+
+    // When looking up the mvn.includeScopes contribution
+    const setting = packageJSON.contributes.configuration.properties['redHatDependencyAnalytics.mvn.includeScopes'];
+
+    // Then it is resource-scoped
+    expect(setting.scope).to.eq('resource');
   });
 }).beforeEach(() => {
   globalConfig.loadData();

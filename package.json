@@ -604,15 +604,15 @@
     "webpack-cli": "^5.1.4"
   },
   "dependencies": {
-    "@redhat-developer/vscode-redhat-telemetry": "^0.8.0",
+    "@redhat-developer/vscode-redhat-telemetry": "^0.9.1",
     "@trustify-da/trustify-da-api-model": "^2.0.12",
-    "@trustify-da/trustify-da-javascript-client": "0.4.0-ea.487be07",
+    "@trustify-da/trustify-da-javascript-client": "0.4.0",
     "@xml-tools/ast": "^5.0.5",
     "@xml-tools/parser": "^1.0.11",
     "cli-table3": "^0.6.5",
     "fs": "^0.0.1-security",
     "json-to-ast": "^2.1.0",
-    "minimatch": "^11.0.1",
+    "minimatch": "^11.0.8",
     "mustache": "^4.2.0",
     "node-html-parser": "^7.0.1",
     "openid-client": "^6.8.0",

@@ -614,7 +614,7 @@
     "json-to-ast": "^2.1.0",
     "minimatch": "^11.0.1",
     "mustache": "^4.2.0",
-    "node-html-parser": "^7.0.1",
+    "node-html-parser": "^9.0.20",
     "openid-client": "^6.8.0",
     "path": "^0.12.7",
     "toml-eslint-parser": "0.12.0",

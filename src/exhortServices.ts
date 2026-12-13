@@ -10,8 +10,9 @@ import { globalConfig } from './config';
 /**
  * Builds the common options object from globalConfig, shared across
  * stack analysis, batch analysis, and token validation calls.
+ * @param resource The manifest or folder being analyzed, used to resolve resource-scoped settings.
  */
-function buildBaseOptions(): Options {
+function buildBaseOptions(resource?: vscode.Uri): Options {
   return {
     'TRUSTIFY_DA_BACKEND_URL': globalConfig.backendUrl,
     'TRUSTIFY_DA_TELEMETRY_ID': globalConfig.telemetryId,
@@ -24,6 +25,7 @@ function buildBaseOptions(): Options {
     'TRUSTIFY_DA_MVN_PATH': globalConfig.exhortMvnPath,
     'TRUSTIFY_DA_PREFER_MVNW': globalConfig.exhortPreferMvnw,
     'TRUSTIFY_DA_MVN_ARGS': globalConfig.exhortMvnArgs,
+    'TRUSTIFY_DA_MVN_INCLUDE_SCOPES': resource ? globalConfig.getMvnIncludeScopesFor(resource) : globalConfig.exhortMvnIncludeScopes,
     'TRUSTIFY_DA_GRADLE_PATH': globalConfig.exhortGradlePath,
     'TRUSTIFY_DA_PREFER_GRADLEW': globalConfig.exhortPreferGradlew,
     'TRUSTIFY_DA_NPM_PATH': globalConfig.exhortNpmPath,

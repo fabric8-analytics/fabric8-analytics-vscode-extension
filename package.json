@@ -362,9 +362,10 @@
           "default": [
             "compile",
             "provided",
+            "runtime",
             "system"
           ],
-          "markdownDescription": "Maven dependency scopes to include in the analysis. Excluding `provided` leaves those dependencies unassessed. This setting takes precedence over a conflicting `-Dscope` in `#redHatDependencyAnalytics.mvn.additionalArgs#`."
+          "markdownDescription": "Maven dependency scopes to include in the analysis. By default, all scopes except `test` are included. Excluding `provided` leaves those dependencies unassessed. This setting takes precedence over a conflicting `-Dscope` in `#redHatDependencyAnalytics.mvn.additionalArgs#`."
         },
         "redHatDependencyAnalytics.gradle.executable.path": {
           "type": "string",

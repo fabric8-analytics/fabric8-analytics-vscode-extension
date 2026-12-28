@@ -39,7 +39,7 @@ suite('Config module', () => {
     expect(globalConfig.vulnerabilityAlertSeverity).to.eq('Error');
     expect(globalConfig.rhdaReportFilePath).to.eq('/tmp/redhatDependencyAnalyticsReport.html');
     expect(globalConfig.exhortMvnPath).to.eq('mvn');
-    expect(globalConfig.exhortMvnIncludeScopes).to.eq('compile,provided,system');
+    expect(globalConfig.exhortMvnIncludeScopes).to.eq('compile,provided,runtime,system');
     expect(globalConfig.exhortGradlePath).to.eq('gradle');
     expect(globalConfig.exhortNpmPath).to.eq('npm');
     expect(globalConfig.exhortGoPath).to.eq('go');
@@ -132,7 +132,7 @@ suite('Config module', () => {
     expect(process.env['VSCEXT_USE_PIP_DEP_TREE']).to.eq('false');
     expect(process.env['VSCEXT_VULNERABILITY_ALERT_SEVERITY']).to.eq('Error');
     expect(process.env['VSCEXT_TRUSTIFY_DA_MVN_PATH']).to.eq('mvn');
-    expect(process.env['VSCEXT_TRUSTIFY_DA_MVN_INCLUDE_SCOPES']).to.eq('compile,provided,system');
+    expect(process.env['VSCEXT_TRUSTIFY_DA_MVN_INCLUDE_SCOPES']).to.eq('compile,provided,runtime,system');
     expect(process.env['VSCEXT_TRUSTIFY_DA_GRADLE_PATH']).to.eq('gradle');
     expect(process.env['VSCEXT_TRUSTIFY_DA_NPM_PATH']).to.eq('npm');
     expect(process.env['VSCEXT_TRUSTIFY_DA_GO_PATH']).to.eq('go');
@@ -215,9 +215,9 @@ suite('Config module', () => {
 
   [
     { value: 'compile', expected: 'compile' },
-    { value: null, expected: 'compile,provided,system' },
-    { value: 42, expected: 'compile,provided,system' },
-    { value: { compile: true }, expected: 'compile,provided,system' },
+    { value: null, expected: 'compile,provided,runtime,system' },
+    { value: 42, expected: 'compile,provided,runtime,system' },
+    { value: { compile: true }, expected: 'compile,provided,runtime,system' },
   ].forEach(({ value, expected }) => {
     /**
      * Verifies that a non-array mvn.includeScopes value hand-written in settings.json

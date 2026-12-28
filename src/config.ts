@@ -78,7 +78,7 @@ class Config {
   private readonly DEFAULT_PODMAN_EXECUTABLE = 'podman';
   private readonly DEFAULT_EXHORT_DEV_URL = 'https://exhort.stage.devshift.net';
   private readonly DEFAULT_EXHORT_PROD_URL = 'https://rhda.rhcloud.com';
-  private readonly DEFAULT_MVN_INCLUDE_SCOPES = ['compile', 'provided', 'system'];
+  private readonly DEFAULT_MVN_INCLUDE_SCOPES = ['compile', 'provided', 'runtime', 'system'];
 
   /**
    * Creates an instance of the Config class.

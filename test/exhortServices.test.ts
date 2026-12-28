@@ -4,6 +4,7 @@ import * as sinonChai from 'sinon-chai';
 import * as vscode from 'vscode';
 
 import { rewireModule, cleanupRewireFiles } from './utils';
+import { globalConfig } from '../src/config';
 
 const expect = chai.expect;
 chai.use(sinonChai);
@@ -38,6 +39,33 @@ suite('ExhortServices module', async () => {
   teardown(() => {
     sandbox.restore();
     cleanupRewireFiles(compiledFilePath);
+  });
+
+  /** Verifies that buildBaseOptions forwards the Maven include-scopes selection exactly as held by Config. */
+  test('should include TRUSTIFY_DA_MVN_INCLUDE_SCOPES from Config in the base options', () => {
+    // Given a comma-separated Maven scope selection held by Config
+    sandbox.replace(globalConfig, 'exhortMvnIncludeScopes', 'compile,runtime');
+
+    // When building the base options
+    const options = exhortServicesRewire.buildBaseOptions();
+
+    // Then the selection is forwarded unchanged as a comma-separated string
+    expect(options['TRUSTIFY_DA_MVN_INCLUDE_SCOPES']).to.equal('compile,runtime');
+  });
+
+  /** Verifies that buildBaseOptions resolves the Maven include-scopes selection for the given resource. */
+  test('should resolve TRUSTIFY_DA_MVN_INCLUDE_SCOPES for the given resource in the base options', () => {
+    // Given a resource whose scoped configuration differs from the window-level selection
+    const resource = vscode.Uri.file('/mock/folder/pom.xml');
+    sandbox.replace(globalConfig, 'exhortMvnIncludeScopes', 'compile,runtime');
+    const scopesForStub = sandbox.stub(globalConfig, 'getMvnIncludeScopesFor').returns('compile,test');
+
+    // When building the base options for that resource
+    const options = exhortServicesRewire.buildBaseOptions(resource);
+
+    // Then the resource's selection is forwarded
+    expect(scopesForStub).to.have.been.calledOnceWith(resource);
+    expect(options['TRUSTIFY_DA_MVN_INCLUDE_SCOPES']).to.equal('compile,test');
   });
 
   test('should generate RHDA report HTML from Exhort Stack Analysis service', async () => {

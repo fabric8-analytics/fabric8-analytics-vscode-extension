@@ -19,7 +19,7 @@ export async function executeStackAnalysis(tokenProvider: TokenProvider, manifes
     p.report({ message: StatusMessages.WIN_ANALYZING_DEPENDENCIES });
 
     const options = {
-      ...buildBaseOptions(),
+      ...buildBaseOptions(vscode.Uri.file(manifestFilePath)),
       'TRUSTIFY_DA_TOKEN': await tokenProvider.getToken() ?? '',
     };
 

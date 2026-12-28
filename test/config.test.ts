@@ -39,6 +39,7 @@ suite('Config module', () => {
     expect(globalConfig.vulnerabilityAlertSeverity).to.eq('Error');
     expect(globalConfig.rhdaReportFilePath).to.eq('/tmp/redhatDependencyAnalyticsReport.html');
     expect(globalConfig.exhortMvnPath).to.eq('mvn');
+    expect(globalConfig.exhortMvnIncludeScopes).to.eq('compile,provided,runtime,system');
     expect(globalConfig.exhortGradlePath).to.eq('gradle');
     expect(globalConfig.exhortNpmPath).to.eq('npm');
     expect(globalConfig.exhortGoPath).to.eq('go');
@@ -180,6 +181,51 @@ suite('Config module', () => {
 
     // Cleanup
     await rhdaConfig.update('recommendations.enabled', undefined, vscode.ConfigurationTarget.Global);
+  });
+
+  [
+    { scopes: ['compile', 'runtime'], expected: 'compile,runtime' },
+    { scopes: ['compile'], expected: 'compile' },
+  ].forEach(({ scopes, expected }) => {
+    /**
+     * Verifies that a configured mvn.includeScopes selection is loaded
+     * as a comma-separated string rather than a JSON array.
+     */
+    test(`should load mvn.includeScopes ${JSON.stringify(scopes)} as '${expected}'`, async () => {
+      // Given a configured Maven scope selection
+      const rhdaConfig = vscode.workspace.getConfiguration('redHatDependencyAnalytics');
+      await rhdaConfig.update('mvn.includeScopes', scopes, vscode.ConfigurationTarget.Global);
+
+      try {
+        // When loading the configuration
+        globalConfig.loadData();
+
+        // Then the selection is held as a comma-separated string
+        expect(globalConfig.exhortMvnIncludeScopes).to.eq(expected);
+      } finally {
+        await rhdaConfig.update('mvn.includeScopes', undefined, vscode.ConfigurationTarget.Global);
+      }
+    });
+  });
+
+  /**
+   * Verifies that a non-array mvn.includeScopes value hand-written in settings.json
+   * does not throw and falls back to the default selection.
+   */
+  test('should fall back to the default for a non-array mvn.includeScopes value', async () => {
+    // Given a malformed Maven scope selection
+    const rhdaConfig = vscode.workspace.getConfiguration('redHatDependencyAnalytics');
+    await rhdaConfig.update('mvn.includeScopes', 'compile', vscode.ConfigurationTarget.Global);
+
+    try {
+      // When loading the configuration
+      globalConfig.loadData();
+
+      // Then the default selection is used
+      expect(globalConfig.exhortMvnIncludeScopes).to.eq('compile,provided,runtime,system');
+    } finally {
+      await rhdaConfig.update('mvn.includeScopes', undefined, vscode.ConfigurationTarget.Global);
+    }
   });
 }).beforeEach(() => {
   globalConfig.loadData();

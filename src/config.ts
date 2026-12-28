@@ -167,21 +167,14 @@ class Config {
   }
 
   /**
-   * Reads the Maven include scopes, tolerating non-array values hand-written in settings.json:
-   * a plain string is treated as a single scope, any other non-array value falls back to the default.
+   * Reads the Maven include scopes, falling back to the default for non-array values hand-written in settings.json.
    * @param rhdaConfig The RHDA configuration settings.
    * @returns The selected Maven scopes.
    * @private
    */
   private getMvnIncludeScopes(rhdaConfig: vscode.WorkspaceConfiguration): string[] {
-    const scopes = rhdaConfig.get<unknown>('mvn.includeScopes', this.DEFAULT_MVN_INCLUDE_SCOPES);
-    if (Array.isArray(scopes)) {
-      return scopes;
-    }
-    if (typeof scopes === 'string') {
-      return [scopes];
-    }
-    return this.DEFAULT_MVN_INCLUDE_SCOPES;
+    const scopes = rhdaConfig.get<unknown>('mvn.includeScopes');
+    return Array.isArray(scopes) ? scopes : this.DEFAULT_MVN_INCLUDE_SCOPES;
   }
 
   private getEffectiveHttpProxyUrl(): string {
